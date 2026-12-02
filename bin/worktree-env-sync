@@ -7,7 +7,10 @@ Claude Code の deny（Read(.env) など）は、値を出さない cp まで止
 deny は緩めずに写すことだけを通す。
 
 - 出すのはパスと状態だけ。ファイルの中身は一切出さない
-- 写す先は、そのリポジトリの `git worktree list` に載っている worktree だけ
+- 写す先と補う元は、そのリポジトリの `git worktree list` に載っていて、main clone の
+  `.claude/worktrees/` の下にある worktree だけ（deny が効かない場所へ写させないため）
+- 写すのは `.env`・`.env.*` だけ（.worktreeinclude は読まない。書き換えられる一覧に
+  従うと、任意の秘密のファイルを写せてしまうため）
 - 写すのは、写す先でも gitignore されている通常のファイルだけ。既にあれば上書きしない
 - main clone に無いファイルは、同じリポジトリのほかの worktree から main clone へ
   先に写す（worktree を消すと唯一の実物が消えるのを防ぐため）
@@ -21,8 +24,7 @@ import shutil
 import subprocess
 import sys
 
-# 環境ファイルの既定の型。リポジトリに .worktreeinclude があれば、その行も足す
-DEFAULT_PATTERNS = [".env", ".env.*"]
+PATTERNS = [".env", ".env.*"]
 EXCLUDE_SUFFIXES = (".example", ".sample", ".template", ".dist")
 # 歩かないディレクトリ（大きい・環境ファイルを置かない）
 PRUNE = {".git", "node_modules", "vendor", "volumes", "tmp", "log", "logs", ".dart_tool",
@@ -43,39 +45,11 @@ def worktrees(any_path):
     return [os.path.realpath(l[len("worktree "):]) for l in out.splitlines() if l.startswith("worktree ")]
 
 
-def include_patterns(main):
-    # リモートの既定ブランチの版を正にする（main clone の作業ツリーは古いことがある）
-    text = None
-    head = git(main, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD", check=False).stdout.strip()
-    if head:
-        r = git(main, "show", f"{head}:.worktreeinclude", check=False)
-        if r.returncode == 0:
-            text = r.stdout
-    if text is None and os.path.isfile(os.path.join(main, ".worktreeinclude")):
-        with open(os.path.join(main, ".worktreeinclude")) as f:
-            text = f.read()
-    pats = list(DEFAULT_PATTERNS)
-    for line in (text or "").splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and not line.startswith("!"):
-            pats.append(line)
-    return pats
-
-
 def matches(rel, pats):
     name = os.path.basename(rel)
     if name.endswith(EXCLUDE_SUFFIXES):
         return False
-    for p in pats:
-        if "/" in p.strip("/"):
-            if fnmatch.fnmatchcase(rel, p.lstrip("/")):
-                return True
-        elif p.startswith("/"):
-            if rel == p.lstrip("/") or fnmatch.fnmatchcase(rel, p.lstrip("/")):
-                return True
-        elif fnmatch.fnmatchcase(name, p):
-            return True
-    return False
+    return any(fnmatch.fnmatchcase(name, p) for p in pats)
 
 
 def candidates(root, pats):
@@ -112,12 +86,15 @@ def main():
         sys.exit(f"error: not a worktree of this repository: {top}")
     if top == main_clone:
         sys.exit("error: target is the main clone; pass a worktree path")
-    pats = include_patterns(main_clone)
+    allowed_parent = os.path.join(main_clone, ".claude", "worktrees") + os.sep
+    if not top.startswith(allowed_parent):
+        sys.exit(f"error: only worktrees under {allowed_parent} are supported")
+    pats = PATTERNS
 
     # main clone に無いものを、ほかの worktree から補う
     in_main = set(candidates(main_clone, pats))
     for wt in trees[1:]:
-        if wt == top or not os.path.isdir(wt):
+        if wt == top or not wt.startswith(allowed_parent) or not os.path.isdir(wt):
             continue
         for rel in candidates(wt, pats):
             if rel in in_main or not ignored(main_clone, rel):

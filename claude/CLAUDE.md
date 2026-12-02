@@ -87,7 +87,7 @@
 
 ## worktree の環境ファイル（.env など）は worktree-env-sync で写す
 
-- `git worktree add` で worktree を作ったら、`worktree-env-sync <worktree のパス>` を打つ（単独のコマンドで。worktree に進入する前でも後でもよい）。main clone（無ければ同じリポジトリのほかの worktree）から、gitignore された環境ファイルを値を出さずに写す
+- `git worktree add` で worktree を作ったら、`worktree-env-sync <worktree のパス>` を打つ（単独のコマンドで。worktree に進入する前でも後でもよい。写せるのは main clone の `.claude/worktrees/` の下の worktree だけ）。main clone（無ければ同じリポジトリのほかの worktree）から、gitignore された環境ファイルを値を出さずに写す
 - `.env` などを `cp`・`ls`・`cat`・`grep` で触らない。断られても、指示者に `! cp` を頼まない（理由: 個人設定の deny は値を出さない `cp` まで止め、allow でも外せない。手で写させると指示者の作業になり、打てないときに作業が止まっていた）
 - コマンドが「写すファイルが無い」と返したときだけ、何が足りないかを指示者に伝える
 
