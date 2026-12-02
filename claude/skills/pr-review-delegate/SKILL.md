@@ -17,6 +17,7 @@ argument-hint: "<PR URL> [<PR URL>...]"
   - 片付けが終わったら、worktree が消えたのを `ls` で確かめる
   - worktree が消えたのを確かめたら、聞かずにタブを閉じる（タブ ID を `herdr-app ls` で取り直して `herdr-app do tab.close --id <タブID> --confirmed true`）。閉じたら、`herdr-app ls` から消えたことを確かめて報告し、`/resume` の一覧からタブ名で開き直せると添える。Claude の `/exit` は、裏で動くシェルがあると確認が出るので使わない
   - worktree が消えていないときは、タブを閉じずに向こうの画面の内容を伝えて指示者の判断を待つ
+  - 向こうの Claude がもう終わっていて「レビュー完了」を送れない（タブがシェルに戻っている・タブが無い）ときは、こちらで片付けてよい。先に `git -C <worktree> status --porcelain` が空で、未 push の commit も無い（レビューは読むだけなので、ふつうは無い）ことを確かめ、`git -C <リポジトリ> worktree remove <worktree>` と、そのレビュー用に作ったブランチの `git -C <リポジトリ> branch -D <ブランチ>` を行う。変更や commit が残っていたら消さずに指示者に伝える。片付けたらタブも上と同じく閉じる（2026-12-02 に指示者が決めた。理由: 向こうの Claude が報告のあと終わり、「レビュー完了」を送れずに worktree が残った）
 - タブは `--focus false` で作り、指示者の見ている画面を奪わない
 - ID（スペース `sp…`・タブ `tb…`・端末 `t12`）は毎回 `herdr-app ls` で取り直す。前に見た ID を使い回さない
 
