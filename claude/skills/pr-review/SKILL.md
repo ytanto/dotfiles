@@ -88,7 +88,7 @@ git -C <repo> worktree add .claude/worktrees/<slug> -b '<headRefName>' 'origin/<
 - **依存インストールは `run_in_background` で走らせ、完了を待たずに④へ進む。**
   レビュー自体は Read / Grep / `git` / `gh` しか使わないので待つ必要はないが、
   **レビュー結果を受けてユーザーがその worktree で実際に画面を触って確認する**ため、環境は整えておく
-- **git 管理外の環境ファイル（`.env` 等）を main checkout からコピーする。**
+- **git 管理外の環境ファイル（`.env` 等）を `worktree-env-sync <worktree のパス>` で写す**（`cp` は deny で止まる。値は出ない）。
   手動 `git worktree add` では、`EnterWorktree` が worktree を「作る」ときのコピー機構が働かない。
   レビュー自体には不要だが、後から「起動できない」と気付くと確認が止まる
 - 進入以降、**Read / Grep のパスはすべて worktree 配下に切り替える**。進入前の会話に残っている main checkout の絶対パスを使い続けると別ツリーを読む

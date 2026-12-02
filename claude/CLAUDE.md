@@ -85,6 +85,12 @@
   - コミット本文・PR 本文・Issue 本文は **worktree 内のファイル**に書き出し、`-F <file>` / `--body-file <file>` で渡す。scratchpad（worktree 外）のファイルを直接渡すと弾かれるので、必要なら worktree 内へ `cp` してから使う
   - 複数ファイルを確認する場合もループにせず1ファイルずつ読む
 
+## worktree の環境ファイル（.env など）は worktree-env-sync で写す
+
+- `git worktree add` で worktree を作ったら、`worktree-env-sync <worktree のパス>` を打つ（単独のコマンドで。worktree に進入する前でも後でもよい）。main clone（無ければ同じリポジトリのほかの worktree）から、gitignore された環境ファイルを値を出さずに写す
+- `.env` などを `cp`・`ls`・`cat`・`grep` で触らない。断られても、指示者に `! cp` を頼まない（理由: 個人設定の deny は値を出さない `cp` まで止め、allow でも外せない。手で写させると指示者の作業になり、打てないときに作業が止まっていた）
+- コマンドが「写すファイルが無い」と返したときだけ、何が足りないかを指示者に伝える
+
 ## このマシンのシェルの癖（macOS / zsh、bash は 3.2）
 
 - bash スクリプトで `declare -A`（連想配列）や `mapfile` を使わない（理由: システムの bash は 3.2 で未対応。必要なら perl か配列 2 本で代替する）

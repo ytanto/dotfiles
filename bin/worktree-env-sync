@@ -1,0 +1,145 @@
+#!/usr/bin/env -S python3 -I
+"""git worktree に、git 管理外の環境ファイル（.env など）を写す。
+
+Claude Code の deny（Read(.env) など）は、値を出さない cp まで止める。worktree を
+`git worktree add` で作ると本体の .worktreeinclude の自動コピーも働かないため、
+セッションが止まって人に cp を頼むことになる。この 1 コマンドだけを allow し、
+deny は緩めずに写すことだけを通す。
+
+- 出すのはパスと状態だけ。ファイルの中身は一切出さない
+- 写す先は、そのリポジトリの `git worktree list` に載っている worktree だけ
+- 写すのは、写す先でも gitignore されている通常のファイルだけ。既にあれば上書きしない
+- main clone に無いファイルは、同じリポジトリのほかの worktree から main clone へ
+  先に写す（worktree を消すと唯一の実物が消えるのを防ぐため）
+
+使い方: worktree-env-sync [<worktree のパス>]   （省略時はカレントディレクトリ）
+"""
+
+import fnmatch
+import os
+import shutil
+import subprocess
+import sys
+
+# 環境ファイルの既定の型。リポジトリに .worktreeinclude があれば、その行も足す
+DEFAULT_PATTERNS = [".env", ".env.*"]
+EXCLUDE_SUFFIXES = (".example", ".sample", ".template", ".dist")
+# 歩かないディレクトリ（大きい・環境ファイルを置かない）
+PRUNE = {".git", "node_modules", "vendor", "volumes", "tmp", "log", "logs", ".dart_tool",
+         "build", "Pods", ".next", "coverage", ".playwright-mcp", "worktrees", ".firebase",
+         ".gradle", ".bundle", "dist", "public"}
+MAX_DEPTH = 5
+
+
+def git(cwd, *args, check=True):
+    r = subprocess.run(["git", "-C", cwd, *args], capture_output=True, text=True)
+    if check and r.returncode != 0:
+        sys.exit(f"error: git {' '.join(args)}: {r.stderr.strip()}")
+    return r
+
+
+def worktrees(any_path):
+    out = git(any_path, "worktree", "list", "--porcelain").stdout
+    return [os.path.realpath(l[len("worktree "):]) for l in out.splitlines() if l.startswith("worktree ")]
+
+
+def include_patterns(main):
+    # リモートの既定ブランチの版を正にする（main clone の作業ツリーは古いことがある）
+    text = None
+    head = git(main, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD", check=False).stdout.strip()
+    if head:
+        r = git(main, "show", f"{head}:.worktreeinclude", check=False)
+        if r.returncode == 0:
+            text = r.stdout
+    if text is None and os.path.isfile(os.path.join(main, ".worktreeinclude")):
+        with open(os.path.join(main, ".worktreeinclude")) as f:
+            text = f.read()
+    pats = list(DEFAULT_PATTERNS)
+    for line in (text or "").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and not line.startswith("!"):
+            pats.append(line)
+    return pats
+
+
+def matches(rel, pats):
+    name = os.path.basename(rel)
+    if name.endswith(EXCLUDE_SUFFIXES):
+        return False
+    for p in pats:
+        if "/" in p.strip("/"):
+            if fnmatch.fnmatchcase(rel, p.lstrip("/")):
+                return True
+        elif p.startswith("/"):
+            if rel == p.lstrip("/") or fnmatch.fnmatchcase(rel, p.lstrip("/")):
+                return True
+        elif fnmatch.fnmatchcase(name, p):
+            return True
+    return False
+
+
+def candidates(root, pats):
+    found = []
+    for d, dirs, files in os.walk(root):
+        depth = os.path.relpath(d, root).count(os.sep)
+        dirs[:] = [x for x in dirs if x not in PRUNE and depth < MAX_DEPTH]
+        for f in files:
+            full = os.path.join(d, f)
+            rel = os.path.relpath(full, root)
+            if matches(rel, pats) and os.path.isfile(full) and not os.path.islink(full):
+                found.append(rel)
+    return found
+
+
+def ignored(root, rel):
+    return git(root, "check-ignore", "-q", "--", rel, check=False).returncode == 0
+
+
+def copy(src_root, dst_root, rel):
+    dst = os.path.join(dst_root, rel)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    shutil.copy2(os.path.join(src_root, rel), dst)
+
+
+def main():
+    target = os.path.realpath(sys.argv[1] if len(sys.argv) > 1 else os.getcwd())
+    if not os.path.isdir(target):
+        sys.exit(f"error: not a directory: {target}")
+    top = os.path.realpath(git(target, "rev-parse", "--show-toplevel").stdout.strip())
+    trees = worktrees(top)
+    main_clone = trees[0]
+    if top not in trees:
+        sys.exit(f"error: not a worktree of this repository: {top}")
+    if top == main_clone:
+        sys.exit("error: target is the main clone; pass a worktree path")
+    pats = include_patterns(main_clone)
+
+    # main clone に無いものを、ほかの worktree から補う
+    in_main = set(candidates(main_clone, pats))
+    for wt in trees[1:]:
+        if wt == top or not os.path.isdir(wt):
+            continue
+        for rel in candidates(wt, pats):
+            if rel in in_main or not ignored(main_clone, rel):
+                continue
+            copy(wt, main_clone, rel)
+            in_main.add(rel)
+            print(f"main に補った  {rel}  (from {os.path.relpath(wt, main_clone)})")
+
+    copied = 0
+    for rel in sorted(in_main):
+        if os.path.lexists(os.path.join(top, rel)):
+            print(f"もうある      {rel}")
+        elif not ignored(top, rel):
+            print(f"写さない      {rel}  (この worktree では gitignore されていない)")
+        else:
+            copy(main_clone, top, rel)
+            copied += 1
+            print(f"写した        {rel}")
+    if not in_main:
+        print("写すファイルが main clone にもほかの worktree にもありません")
+    print(f"done: {copied} file(s) copied into {top}")
+
+
+if __name__ == "__main__":
+    main()

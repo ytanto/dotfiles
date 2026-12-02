@@ -10,6 +10,8 @@
       "Write",
       "Read",
       "Bash(mkdir *)",
+      "Bash(worktree-env-sync)",
+      "Bash(worktree-env-sync *)",
       "Bash(rg *)",
       "Bash(lsof *)",
       "Bash(time *)",
