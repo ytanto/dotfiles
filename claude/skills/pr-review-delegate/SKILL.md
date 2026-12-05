@@ -76,12 +76,15 @@ argument-hint: "<PR URL> [<PR URL>...]"
 
 ### 5. 見守る
 
-状態が `blocked`（承認・入力待ち）か `done` / `idle`（手を止めた）になるまで、バックグラウンドで待つ。`run_in_background` で次を流し、終わったら通知で戻ってくる。`hc wait` は、時間切れや自分あてのメッセージでも抜けるので、状態を見て待ち直す。
+状態が `blocked`（承認・入力待ち）か `done` / `idle`（手を止めた）になるか、タブが閉じられるまで、バックグラウンドで待つ。`run_in_background` で次を流し、終わったら通知で戻ってくる。`hc wait` は、時間切れや自分あてのメッセージでも抜けるので、状態を見て待ち直す。
+
+端末が無くなると `hc get` は失敗して返る（`not_found`）。その場合は `gone` を出して抜ける（理由: 向こうのタブが報告の前に閉じられたとき、状態だけを見るループは抜けず、知らせが出ないまま次の見回りまで気づかなかった。`hc wait` もすぐ返るので、空回りもする）。
 
 ```bash
 while :; do
   hc wait <端末> --timeout 1800 >/dev/null
-  s=$(hc get <端末> --json | perl -MJSON::PP -e 'print decode_json(join "", <STDIN>)->{status}{state} // ""')
+  j=$(hc get <端末> --json) || { echo gone; break; }
+  s=$(printf '%s' "$j" | perl -MJSON::PP -e 'print decode_json(join "", <STDIN>)->{status}{state} // ""')
   case "$s" in blocked|done|idle) echo "$s"; break ;; esac
 done
 ```
@@ -93,5 +96,6 @@ done
 | `blocked` | 何で止まっているかを、`status.kind`（`question` は質問、`permission` は承認）と向こうの画面の文面に即して短く伝える。承認なら「向こうのタブで答えてください」、質問なら「向こうのタブか受信箱パネルで答えてください」と添え、5 の待機をもう一度流す |
 | `done` / `idle` で統合報告が出ている | 所見を要点だけまとめて伝える（重大度・件数・各所見の一行要約）。全文は向こうのタブにあると添える。まとめの HTML のパスが出ていれば、それも 1 行で添える。見守りはここで終わり |
 | `done` / `idle` で統合報告が無い | 途中で止まっている。最後の画面の内容（エラー・質問）を伝えて、指示者の判断を待つ |
+| `gone` | タブが閉じられた。「報告の前にタブが閉じられた」と、`/resume` の一覧からタブ名で開き直せることを伝える。worktree（`.claude/worktrees/pr-<番号>`）が残っていれば、それも添えて指示者の判断を待つ |
 
 報告のあと、「レビュー完了」と言ってもらえれば向こうに伝えて worktree を消してもらい、タブも閉じる、と添える。
