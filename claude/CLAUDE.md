@@ -149,6 +149,9 @@
 - 社外のアカウントのデータ（社外から届いたメールなど）を読むと、Workspace の管理の設定（エージェントの「組織外のデータへのアクセス」が「ユーザーの承認を必須にする」）で、確認の画面が出ることがある。指示者が「常に許可」を選ぶと、そのあとは出なくなる（期限は最長 90 日）。人のいない実行で止まっていたら、指示者に確認の画面に答えてもらう
 - 道具が 401・403・接続切れを返したら、指示者に `/mcp` で該当のサーバーをつなぎ直してもらう。同意画面に読むだけ（Calendar は予定の表示と編集）より広い権限が出たら、承認しない
 - クライアントのシークレットとトークンは Claude Code がキーチェーンに持つ。**dotfiles には入れない**
+- 3 つの登録の `oauth.authServerMetadataUrl` は、`claude/google-oauth-offline.json` を commit の SHA を固定した URL で指している
+  - 理由: Claude Code は Google のログインに `access_type=offline` を付けないため、リフレッシュトークンが出ず、1 時間ごとにつなぎ直しが要っていた（anthropics/claude-code#103778）。この JSON は Google の公開の情報のうち、ログインの URL にこの引数を足しただけのもの
+  - SHA を固定するのは、トークンを送る先もこの JSON が決めるため。中身を変えたら、URL の SHA も差し替える。Claude Code が直ったら、この設定と JSON を外す
 
 # Compact instructions
 
