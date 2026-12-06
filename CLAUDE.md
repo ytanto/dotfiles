@@ -17,7 +17,7 @@
 | 環境変数（トークン等） | `~/.zshenv.local` |
 | git の user 情報・マシン固有の設定 | `git/.gitconfig.local` |
 | 社内固有のルール・実測ログ | `*.local/` |
-| ツールの認証情報 | `~/.config/<ツール名>/`（例: `gmail-fetch`, `gspread`） |
+| ツールの認証情報 | `~/.config/<ツール名>/`（例: `gspread`） |
 
 ## 設定の反映の仕組み
 
