@@ -78,14 +78,14 @@ argument-hint: "<PR URL> [<PR URL>...]"
 
 状態が `blocked`（承認・入力待ち）か `done` / `idle`（手を止めた）になるか、タブが閉じられるまで、バックグラウンドで待つ。`run_in_background` で次を流し、終わったら通知で戻ってくる。`hc wait` は、時間切れや自分あてのメッセージでも抜けるので、状態を見て待ち直す。
 
-端末が無くなると `hc get` は失敗して返る（`not_found`）。その場合は `gone` を出して抜ける（理由: 向こうのタブが報告の前に閉じられたとき、状態だけを見るループは抜けず、知らせが出ないまま次の見回りまで気づかなかった。`hc wait` もすぐ返るので、空回りもする）。
+端末が無くなると `hc get` は失敗して返る（`not_found`）。タブを閉じた直後は失敗せず、一番上の `state` が `finished`・`status` が空の形で返ることもある。どちらも `gone` を出して抜ける（理由: 向こうのタブが報告の前に閉じられたとき、状態だけを見るループは抜けず、知らせが出ないまま次の見回りまで気づかなかった。`hc wait` もすぐ返るので、空回りもする。2026-12-07 に `finished` の形を見分けられず、閉じたタブの見張りが 2 本残り、こちらのタブが作業中のまま見えた）。
 
 ```bash
 while :; do
   hc wait <端末> --timeout 1800 >/dev/null
   j=$(hc get <端末> --json) || { echo gone; break; }
-  s=$(printf '%s' "$j" | perl -MJSON::PP -e 'print decode_json(join "", <STDIN>)->{status}{state} // ""')
-  case "$s" in blocked|done|idle) echo "$s"; break ;; esac
+  s=$(printf '%s' "$j" | perl -MJSON::PP -e '$d=decode_json(join "", <STDIN>); print(($d->{state}//"") eq "finished" ? "gone" : ($d->{status}{state} // ""))')
+  case "$s" in blocked|done|idle|gone) echo "$s"; break ;; esac
 done
 ```
 
