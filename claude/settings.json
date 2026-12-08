@@ -62,7 +62,6 @@
       "Read(//**/.env.local)",
       "Read(~/.ssh/**)",
       "Read(~/.zshenv.local)",
-      "Read(~/.config/gmail-fetch/**)",
       "Read(~/.config/playwright-mcp/**)",
       "Read(~/.config/gspread/**)",
       "Read(~/.config/gcloud/**)",
