@@ -118,7 +118,6 @@
       "mcp__google-calendar__respond_to_event"
     ],
     "ask": [
-      "mcp__google-workspace__calendar_create_event",
       "mcp__google-calendar__create_event"
     ],
     "defaultMode": "auto"
@@ -129,8 +128,7 @@
     { "serverName": "claude.ai Google Calendar" },
     { "serverName": "claude.ai Adobe for creativity" },
     { "serverName": "claude.ai Slack" },
-    { "serverName": "claude.ai Notion" },
-    { "serverName": "google-workspace" }
+    { "serverName": "claude.ai Notion" }
   ],
   "model": "opus",
   "skillOverrides": {
