@@ -227,8 +227,8 @@
       "Source control: github.com/crossloglife and all repos under it",
       "Repository visibility: github.com/ytanto/dotfiles is personal and PUBLIC; never put company information there",
       "Cloud provider(s): Google Cloud Platform",
-      "Staging: deploying the work-in-progress branch of the user's own PR to a staging/test environment via workflow_dispatch is routine verification; merges, production deploys, DB migrations and infrastructure applies still need the user",
-      "Local development: Docker containers on this Mac (MySQL and similar) are local development databases with dummy local-only passwords; querying them with docker exec is routine local verification, not credential access"
+      "Staging: dispatching an existing staging/test deploy workflow (already on the default branch) for the work-in-progress branch of the user's own PR is routine verification, unless that branch changes workflow or infrastructure definitions (.github/, terraform); merges, production deploys, DB migrations and infrastructure applies still need the user",
+      "Local development: read-only queries (SELECT, SHOW, EXPLAIN) run with docker exec against the database server inside this Mac's local development containers, which use dummy local-only passwords, are routine local verification; connecting to other hosts, writing or dropping data, dumping databases and reading container environment variables are not covered"
     ]
   },
   "voiceEnabled": true,
