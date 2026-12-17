@@ -62,6 +62,17 @@ brew で入れたものを増減したら `brew bundle dump --file=~/dotfiles/Br
 
 dotfiles で管理する `claude/skills/` のほかに、公開されているスキルを `~/.agents/skills/` に入れて使っている（`npx skills` が入れ、`~/.claude/skills/` からリンクする）。選ぶ画面では、エージェントに Claude Code を含める（含めないと `~/.claude/skills/` からのリンクが張られない）。
 
+### Google の MCP
+
+Gmail・Drive・Calendar・Sheets は、Google 公式の MCP サーバーを `google-gmail`・`google-drive`・`google-calendar`・`google-sheets` の名前で、Claude Code のユーザーの範囲（`~/.claude.json`。dotfiles には無い）に登録する。接続先は各サーバーの `/mcp/v1self`。使い方の決まりは `claude/CLAUDE.md` にある。
+
+- OAuth の権限は読むだけに絞る（Calendar は予定の作成に要る分まで、Sheets は書き込みまで）。残る書き込みのツールは `claude/settings.json` の deny で塞ぐ
+- クライアントのシークレットとトークンは Claude Code がキーチェーンに持つ。dotfiles には入れない
+- 社外のデータを読むときの確認の画面は、Workspace の管理の設定（エージェントの「組織外のデータへのアクセス」が「ユーザーの承認を必須にする」）で出る
+- 4 つの登録の `oauth.authServerMetadataUrl` は、`claude/google-oauth-offline.json` を commit の SHA を固定した URL で指す
+  - Claude Code は Google のログインに `access_type=offline` を付けないため、リフレッシュトークンが出ず、1 時間ごとにつなぎ直しが要っていた（anthropics/claude-code#103778）。この JSON は Google の公開の情報のうち、ログインの URL にこの引数を足しただけのもの
+  - SHA を固定するのは、トークンを送る先もこの JSON が決めるため。中身を変えたら、URL の SHA も差し替える。Claude Code が直ったら、この設定と JSON を外す
+
 ### macOS 設定
 
 ```sh
