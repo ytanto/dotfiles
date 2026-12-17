@@ -114,7 +114,9 @@
       "mcp__google-drive__request_access",
       "mcp__google-calendar__update_event",
       "mcp__google-calendar__delete_event",
-      "mcp__google-calendar__respond_to_event"
+      "mcp__google-calendar__respond_to_event",
+      "mcp__google-sheets__batch_clear_values",
+      "mcp__google-sheets__copy_sheet_to_another_spreadsheet"
     ],
     "ask": [
       "mcp__google-calendar__create_event"
