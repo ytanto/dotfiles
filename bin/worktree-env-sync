@@ -23,6 +23,7 @@ deny は緩めずに写すことだけを通す。
 
 import fnmatch
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -72,15 +73,27 @@ def ignored(root, rel):
     return git(root, "check-ignore", "-q", "--", rel, check=False).returncode == 0
 
 
-def exclude(root, rel):
-    """worktree で ignore されていないファイルを、info/exclude に足して ignore させる。"""
-    path = git(root, "rev-parse", "--git-path", "info/exclude").stdout.strip()
-    path = path if os.path.isabs(path) else os.path.join(root, path)
+SAFE_REL = re.compile(r"[A-Za-z0-9._/-]+")
+
+
+def exclude(main_clone, root, rel):
+    """worktree で ignore されていないファイルを、main clone の info/exclude に足して ignore させる。"""
+    # ignore のパターンとして解釈されうる文字・改行を含む名前は足さない
+    if not SAFE_REL.fullmatch(rel):
+        return False
+    git_dir = os.path.realpath(os.path.join(main_clone, ".git"))
+    path = os.path.join(git_dir, "info", "exclude")
+    # main clone の .git の外を指すリンクには書かない
+    if os.path.islink(os.path.join(git_dir, "info")) or os.path.islink(path):
+        return False
+    if os.path.commonpath([os.path.realpath(os.path.dirname(path)), git_dir]) != git_dir:
+        return False
     line = "/" + rel
     text = open(path).read() if os.path.exists(path) else ""
     if line not in text.splitlines():
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "a") as fh:
+        fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW, 0o644)
+        with os.fdopen(fd, "a") as fh:
             if text and not text.endswith("\n"):
                 fh.write("\n")
             fh.write(line + "\n")
@@ -126,7 +139,7 @@ def main():
         if os.path.lexists(os.path.join(top, rel)):
             print(f"もうある      {rel}")
         elif not ignored(top, rel):
-            if exclude(top, rel):
+            if exclude(main_clone, top, rel):
                 copy(main_clone, top, rel)
                 copied += 1
                 print(f"写した        {rel}  (この worktree では gitignore されていないので、info/exclude に足した)")
