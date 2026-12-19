@@ -48,3 +48,6 @@ fi
 
 # Local-only overrides (not tracked)
 [ -f "$HOME/.zshenv.local" ] && source "$HOME/.zshenv.local"
+
+# Playwright MCP のプロファイルをセッションごとのメモリ上にし、同じリポジトリのセッション同士でブラウザを取り合わないようにする
+export PLAYWRIGHT_MCP_ISOLATED=true

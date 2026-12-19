@@ -103,10 +103,12 @@
 ## CrossLog デザインガイドライン（サービス横断）
 
 - UI実装・UI文言決定・Figma 落とし込みの時は crosslog リポジトリの `docs/design-guidelines/README.md` を読み、そこに書かれたファイル構成に従って必要なものだけ参照（作業対象プロダクトのDSのみ・他プロダクトDSは読まない）
+- CrossLog の仕様の事実（画面の上限・消せる条件・既定値など）は crosslog リポジトリの `docs/development/product-facts.md` にある。UI の実装とレビューの前に読む。指示者に仕様の事実を教わったら、1 行足して master に push する（聞かずに、事後に一言。同じ事実を、別々のタブで何度も教えていた）
 
 ## Playwright MCP はヘッドレスで動く
 
 - 既定はヘッドレス（`.zshenv` の `PLAYWRIGHT_MCP_HEADLESS`）。窓は出さない
+- プロファイルはセッションごとのメモリ上（`.zshenv` の `PLAYWRIGHT_MCP_ISOLATED`）。ほかのセッションとブラウザを取り合わない。ログイン状態はブラウザを閉じると消える
 - パスキーなど人の操作が要る認証は、指示者に Touch ID を頼まず、仮想の認証器（CDP の `WebAuthn`）で通す。通せないときは止めて報告する
 - ヘッドレスでは UA に `HeadlessChrome` が入る。UA で画面を切り替えるアプリでスマホの画面を確かめるときは、UA を明示する
 

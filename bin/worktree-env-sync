@@ -11,7 +11,10 @@ deny は緩めずに写すことだけを通す。
   `.claude/worktrees/` の下にある worktree だけ（deny が効かない場所へ写させないため）
 - 写すのは `.env`・`.env.*` だけ（.worktreeinclude は読まない。書き換えられる一覧に
   従うと、任意の秘密のファイルを写せてしまうため）
-- 写すのは、写す先でも gitignore されている通常のファイルだけ。既にあれば上書きしない
+- 写すのは、写す先で gitignore されている通常のファイルだけ。既にあれば上書きしない
+  - 写す先のブランチが古く、そのファイルを ignore していないときは、`.git/info/exclude` に
+    足してから写す（誤って commit されるのを防ぎつつ、写せずに止まらないようにする。
+    リポジトリの .gitignore は変えない）
 - main clone に無いファイルは、同じリポジトリのほかの worktree から main clone へ
   先に写す（worktree を消すと唯一の実物が消えるのを防ぐため）
 
@@ -69,6 +72,21 @@ def ignored(root, rel):
     return git(root, "check-ignore", "-q", "--", rel, check=False).returncode == 0
 
 
+def exclude(root, rel):
+    """worktree で ignore されていないファイルを、info/exclude に足して ignore させる。"""
+    path = git(root, "rev-parse", "--git-path", "info/exclude").stdout.strip()
+    path = path if os.path.isabs(path) else os.path.join(root, path)
+    line = "/" + rel
+    text = open(path).read() if os.path.exists(path) else ""
+    if line not in text.splitlines():
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "a") as fh:
+            if text and not text.endswith("\n"):
+                fh.write("\n")
+            fh.write(line + "\n")
+    return ignored(root, rel)
+
+
 def copy(src_root, dst_root, rel):
     dst = os.path.join(dst_root, rel)
     os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -108,7 +126,12 @@ def main():
         if os.path.lexists(os.path.join(top, rel)):
             print(f"もうある      {rel}")
         elif not ignored(top, rel):
-            print(f"写さない      {rel}  (この worktree では gitignore されていない)")
+            if exclude(top, rel):
+                copy(main_clone, top, rel)
+                copied += 1
+                print(f"写した        {rel}  (この worktree では gitignore されていないので、info/exclude に足した)")
+            else:
+                print(f"写さない      {rel}  (info/exclude に足しても ignore されない)")
         else:
             copy(main_clone, top, rel)
             copied += 1
