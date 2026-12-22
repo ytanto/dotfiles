@@ -109,6 +109,7 @@
 
 - 既定はヘッドレス（`.zshenv` の `PLAYWRIGHT_MCP_HEADLESS`）。窓は出さない
 - プロファイルはセッションごとのメモリ上（`.zshenv` の `PLAYWRIGHT_MCP_ISOLATED`）。ほかのセッションとブラウザを取り合わない。ログイン状態はブラウザを閉じると消える
+- 画像・録画・スナップショットの保存先は、作業フォルダの中の `.playwright-mcp/` にする。scratchpad など外の場所は「outside allowed roots」で断られる。外に要るときは、保存してから写す
 - パスキーなど人の操作が要る認証は、指示者に Touch ID を頼まず、仮想の認証器（CDP の `WebAuthn`）で通す。通せないときは止めて報告する
 - ヘッドレスでは UA に `HeadlessChrome` が入る。UA で画面を切り替えるアプリでスマホの画面を確かめるときは、UA を明示する
 
