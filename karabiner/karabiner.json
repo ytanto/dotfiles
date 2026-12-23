@@ -96,7 +96,7 @@
                         ]
                     },
                     {
-                        "description": "Herdr だけ: マウスの「進む」で音声入力（Option+K）、「戻る」で Enter",
+                        "description": "Herdr だけ: マウスの「進む」で音声入力（Option+K）、「戻る」で Enter、ホイールの押し込みで Esc",
                         "manipulators": [
                             {
                                 "type": "basic",
@@ -185,6 +185,30 @@
                                 "to": [
                                     {
                                         "key_code": "return_or_enter"
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "basic",
+                                "from": {
+                                    "pointing_button": "button3",
+                                    "modifiers": {
+                                        "optional": [
+                                            "any"
+                                        ]
+                                    }
+                                },
+                                "conditions": [
+                                    {
+                                        "type": "frontmost_application_if",
+                                        "bundle_identifiers": [
+                                            "^dev\\.herdr\\.app$"
+                                        ]
+                                    }
+                                ],
+                                "to": [
+                                    {
+                                        "key_code": "escape"
                                     }
                                 ]
                             }
