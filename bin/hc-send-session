@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""会話の ID で相手の端末を探し、手が空くのを待ってからファイルの中身を送る。
+
+使い方:
+  hc-send-session <会話の ID> <ファイル> [--wait 秒]   送る（既定は 3600 秒まで待つ）
+  hc-send-session <会話の ID> --find                   端末の番号だけを出す（送らない）
+
+端末の番号（$HC_TERMINAL_ID を含む）は、端末が作り直されると変わり、古い番号が残る。
+会話の ID は画面の下の行に出ていて変わらないので、送る直前に毎回そこから引く。
+
+終了コード: 0 送った / 2 相手が見つからない / 3 待っても手が空かない / 4 質問か承認で止まっている / 1 そのほか
+"""
+import json
+import re
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+UUID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+POLL = 10
+
+
+def hc(*args):
+    return subprocess.run(["hc", *args], capture_output=True, text=True, timeout=60)
+
+
+def footer_has(address, session):
+    # 会話の本文に他人の ID が書かれていることがあるので、入力欄より下だけを見る
+    lines = hc("read", address, "--lines", "12").stdout.split("\n")
+    prompts = [i for i, line in enumerate(lines) if line.startswith("❯")]
+    return session in UUID.findall("\n".join(lines[prompts[-1] + 1:])) if prompts else False
+
+
+def find(session):
+    terminals = json.loads(hc("ls", "--json").stdout)["terminals"]
+    live = [t["address"] for t in terminals if t.get("agent") and t.get("state") == "live"]
+    with ThreadPoolExecutor(8) as pool:
+        hits = [a for a, ok in zip(live, pool.map(lambda a: footer_has(a, session), live)) if ok]
+    return hits[0] if len(hits) == 1 else None
+
+
+def state(address):
+    try:
+        return json.loads(hc("get", address, "--json").stdout)["status"]["state"]
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def main(argv):
+    if len(argv) < 2 or not UUID.fullmatch(argv[0]):
+        print(__doc__)
+        return 1
+    session = argv[0]
+    address = find(session)
+    if argv[1] == "--find":
+        print(address or "見つからない")
+        return 0 if address else 2
+    with open(argv[1], encoding="utf-8") as f:
+        text = f.read().strip()
+    if not text:
+        print("ファイルが空")
+        return 1
+    limit = time.time() + (int(argv[argv.index("--wait") + 1]) if "--wait" in argv else 3600)
+    last = None
+    while True:
+        address = address or find(session)
+        last = state(address) if address else None
+        if last in ("done", "idle"):
+            r = hc("send", address, text)
+            print(f"{address} に送った" if r.returncode == 0 else f"{address} に送れなかった: {r.stderr[:200]}")
+            return 0 if r.returncode == 0 else 1
+        if last is None:
+            address = None
+        if time.time() >= limit:
+            break
+        time.sleep(min(POLL, max(0.1, limit - time.time())))
+    print({None: "相手が見つからない", "blocked": "質問か承認で止まっている"}.get(last, "手が空かない"))
+    return {None: 2, "blocked": 4}.get(last, 3)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
