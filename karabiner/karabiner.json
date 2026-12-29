@@ -213,6 +213,51 @@
                                 ]
                             }
                         ]
+                    },
+                    {
+                        "description": "Herdr だけ: ホイールの左右（親指のホイールも）で、前後のセッションに移る（Cmd+[ と Cmd+]）",
+                        "manipulators": [
+                            {
+                                "conditions": [
+                                    {
+                                        "bundle_identifiers": [
+                                            "^dev\\.herdr\\.app$"
+                                        ],
+                                        "type": "frontmost_application_if"
+                                    }
+                                ],
+                                "from": {
+                                    "cooldown_milliseconds": 400,
+                                    "modifiers": {
+                                        "optional": [
+                                            "any"
+                                        ]
+                                    },
+                                    "sampling_interval_milliseconds": 100,
+                                    "source": "horizontal_wheel",
+                                    "threshold": 1
+                                },
+                                "to": {
+                                    "left": [
+                                        {
+                                            "key_code": "open_bracket",
+                                            "modifiers": [
+                                                "left_command"
+                                            ]
+                                        }
+                                    ],
+                                    "right": [
+                                        {
+                                            "key_code": "close_bracket",
+                                            "modifiers": [
+                                                "left_command"
+                                            ]
+                                        }
+                                    ]
+                                },
+                                "type": "mouse_motion_and_wheel_to_key"
+                            }
+                        ]
                     }
                 ]
             },
