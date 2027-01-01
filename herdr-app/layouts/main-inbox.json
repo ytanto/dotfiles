@@ -169,6 +169,13 @@
                           "content": {
                             "mod": "git-log"
                           }
+                        },
+                        {
+                          "id": "changes-pr",
+                          "type": "block",
+                          "content": {
+                            "mod": "pr-board"
+                          }
                         }
                       ],
                       "active": "changes-list"

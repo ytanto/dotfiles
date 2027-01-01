@@ -2,9 +2,9 @@ import { div } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { layout, run } from "herdr";
 
-// The workbench layout stacks these two where Herdr's main layout has its Changes panel,
+// The layout stacks these where Herdr's main layout has its Changes panel,
 // under the same id, so Herdr's own Changes button shows and hides both.
-const STACK = "changes", TABS = [["changes-list", "Changes"], ["changes-log", "Log"]];
+const STACK = "changes", TABS = [["changes-list", "Changes"], ["changes-log", "Log"], ["changes-pr", "PR"]];
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -15,7 +15,7 @@ function find(node, id) {
   return null;
 }
 
-/** The panel's title: a switch between Changes and Log, or `title` alone in another layout. */
+/** The panel's title: a switch between them, or `title` alone in another layout. */
 export function panelTabs(t, title) {
   const stack = find(layout(), STACK);
   if (stack?.type !== "stack" || !TABS.every(([id]) => stack.children?.some(c => c.id === id))) {
