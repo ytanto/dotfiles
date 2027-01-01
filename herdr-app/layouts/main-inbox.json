@@ -154,10 +154,24 @@
                     },
                     {
                       "id": "changes",
-                      "type": "block",
-                      "content": {
-                        "mod": "changes"
-                      }
+                      "type": "stack",
+                      "children": [
+                        {
+                          "id": "changes-list",
+                          "type": "block",
+                          "content": {
+                            "mod": "code-changes"
+                          }
+                        },
+                        {
+                          "id": "changes-log",
+                          "type": "block",
+                          "content": {
+                            "mod": "git-log"
+                          }
+                        }
+                      ],
+                      "active": "changes-list"
                     }
                   ],
                   "active": "files"
