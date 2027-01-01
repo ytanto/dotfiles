@@ -1,3 +1,9 @@
+[settings]
+# 悪意のあるコードが混ざった版が公開されたとき、気づかれる前に入れないよう、既定の 24 時間より長く待つ
+# （版を最後まで書いて固定したものには効かない）。急ぎの修正版は、そのときだけ
+# `mise upgrade --minimum-release-age 0s <ツール>` で待たずに入れる
+minimum_release_age = "7d"
+
 [tools]
 node = "lts"
 "npm:firebase-tools" = "latest"
